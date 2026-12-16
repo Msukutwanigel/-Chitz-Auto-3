@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
+import './ContactSection.css';
 
 const ADMIN = {
   email: 'msukutwanigel@gmail.com',
