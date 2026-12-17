@@ -1,99 +1,118 @@
-.contact-section {
-  padding: 80px 20px;
-  background: #f7f7f9;
-}
-.contact-container {
-  max-width: 1100px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 48px;
-  align-items: start;
-}
-.contact-info h2 {
-  font-size: 2rem;
-  margin-bottom: 16px;
-  color: #1a1a1a;
-}
-.contact-info p {
-  color: #555;
-  line-height: 1.6;
-  margin-bottom: 24px;
-}
-.contact-email {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-  font-weight: 600;
-  color: #1a1a1a;
-  word-break: break-all;
-}
-.contact-email button {
-  background: #1a1a1a;
-  color: #fff;
-  border: none;
-  padding: 6px 14px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.85rem;
-}
-.contact-mailto-link {
-  color: #c0392b;
-  font-weight: 600;
-  text-decoration: none;
-}
-.contact-form {
-  background: #fff;
-  padding: 32px;
-  border-radius: 12px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
-}
-.form-group {
-  margin-bottom: 20px;
-  display: flex;
-  flex-direction: column;
-}
-.form-group label {
-  font-size: 0.9rem;
-  font-weight: 600;
-  margin-bottom: 6px;
-  color: #333;
-}
-.form-group input,
-.form-group textarea {
-  padding: 12px 14px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-family: inherit;
-  outline: none;
-}
-.form-group input:focus,
-.form-group textarea:focus {
-  border-color: #c0392b;
-}
-.contact-form button[type="submit"] {
-  width: 100%;
-  padding: 14px;
-  background: #c0392b;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.contact-form button[type="submit"]:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-@media (max-width: 768px) {
-  .contact-container {
-    grid-template-columns: 1fr;
-    gap: 32px;
-  }
-  .contact-info h2 {
-    font-size: 1.6rem;
-  }
-}
+import { useState } from 'react';
+import toast from 'react-hot-toast';
+import './ContactSection.css';
+
+const ADMIN = {
+  email: 'msukutwanigel@gmail.com',
+};
+
+const ContactSection = () => {
+  const [copied, setCopied] = useState('');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(ADMIN.email);
+    setCopied('email');
+    setTimeout(() => setCopied(''), 2000);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSending(true);
+    try {
+      const res = await fetch(
+        'https://invigorating-success-production-16e44b59.up.railway.app/api/contact',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, message }),
+        }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to send');
+      toast.success('Message sent successfully!');
+      setName('');
+      setEmail('');
+      setMessage('');
+    } catch (err) {
+      toast.error(err.message || 'Something went wrong. Please try again.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <section className="contact-section" id="contact">
+      <div className="contact-container">
+        <div className="contact-info">
+          <h2>Get In Touch</h2>
+          <p>
+            Have a question about a vehicle or need help? Send us a message and
+            we'll get back to you as soon as possible.
+          </p>
+
+          <div className="contact-email">
+            <span>{ADMIN.email}</span>
+            <button type="button" onClick={handleCopy}>
+              {copied === 'email' ? 'Copied!' : 'Copy'}
+            </button>
+          </div>
+
+          <a
+            href={`mailto:${ADMIN.email}?subject=Inquiry%20from%20Chitz%20Auto%20Website`}
+            className="contact-mailto-link"
+          >
+            Or email us directly
+          </a>
+        </div>
+
+        <form className="contact-form" onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label htmlFor="contact-name">Name</label>
+            <input
+              id="contact-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="contact-email">Email</label>
+            <input
+              id="contact-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Your email"
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="contact-message">Message</label>
+            <textarea
+              id="contact-message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Your message"
+              rows="5"
+              required
+            />
+          </div>
+
+          <button type="submit" disabled={sending}>
+            {sending ? 'Sending...' : 'Send Message'}
+          </button>
+        </form>
+      </div>
+    </section>
+  );
+};
+
+export default ContactSection;
