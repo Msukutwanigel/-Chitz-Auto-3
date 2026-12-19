@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { USE_MOCK, API_BASE } from './config';
 import { MOCK_REQUESTS, MOCK_CARS } from './mockData';
+import usePageTitle from './usePageTitle';
 import './AdminDashboard.css';
 
 const carImageForRequest = (carName) => {
@@ -11,6 +12,8 @@ const carImageForRequest = (carName) => {
 };
 
 function AdminDashboard() {
+  usePageTitle('Admin Dashboard');
+
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -56,7 +59,6 @@ function AdminDashboard() {
       .finally(() => setLoading(false));
   }, [user, token, navigate]);
 
-  // Poll for new requests every 30s
   useEffect(() => {
     if (!user || !token || user.role !== 'admin' || USE_MOCK) return;
 

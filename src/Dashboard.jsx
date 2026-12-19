@@ -2,9 +2,12 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { USE_MOCK, API_BASE } from './config';
+import usePageTitle from './usePageTitle';
 import './Dashboard.css';
 
 function Dashboard() {
+  usePageTitle('My Dashboard');
+
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('loggedInUser'));
   const token = localStorage.getItem('token');
@@ -30,7 +33,6 @@ function Dashboard() {
         (r) => r.userName === user.name
       );
 
-      // Detect status changes → notify
       const stored = JSON.parse(localStorage.getItem('myRequestsStatus') || '{}');
       mine.forEach((r) => {
         const prev = stored[r._id];
@@ -43,7 +45,6 @@ function Dashboard() {
         stored[r._id] = r.status;
       });
       localStorage.setItem('myRequestsStatus', JSON.stringify(stored));
-
       setMyRequests(mine);
     } finally {
       setLoadingRequests(false);

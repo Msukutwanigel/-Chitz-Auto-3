@@ -3,13 +3,17 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { USE_MOCK, API_BASE } from './config';
 import { MOCK_CARS } from './mockData';
+import BackToTop from './BackToTop';
 import LocationSection from './LocationSection';
 import ContactSection from './ContactSection';
+import usePageTitle from './usePageTitle';
 import './App.css';
 
 const API_URL = `${API_BASE}/api/cars`;
 
 function App() {
+  usePageTitle('Home');
+
   const [cars, setCars] = useState([]);
   const [newMake, setNewMake] = useState('');
   const [newModel, setNewModel] = useState('');
@@ -93,10 +97,7 @@ function App() {
     };
 
     if (USE_MOCK) {
-      const newCar = {
-        _id: 'm' + Date.now(),
-        ...carPayload,
-      };
+      const newCar = { _id: 'm' + Date.now(), ...carPayload };
       setCars([newCar, ...cars]);
       resetForm();
       toast.success('Car added successfully!');
@@ -329,7 +330,6 @@ function App() {
           </form>
         )}
 
-        {/* Search + Filter Bar */}
         <div style={{ maxWidth: '1000px', margin: '0 auto 32px auto', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <input
             type="text"
@@ -462,9 +462,8 @@ function App() {
 
       <footer className="footer">
         <p>© 2026 Chitz Auto Dealership.</p>
-      </footer>
+      </footer><BackToTop />
 
-      {/* Car Detail Modal */}
       {selectedCar && (
         <div
           onClick={() => setSelectedCar(null)}
