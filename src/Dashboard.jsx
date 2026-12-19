@@ -72,6 +72,45 @@ function Dashboard() {
     }
   };
 
+  const submitPurchase = async (e) => {
+    e.preventDefault();
+    const bought = savedCars.find((c) => c.action === 'Buy');
+    if (!bought) return;
+
+    if (USE_MOCK) {
+      toast.success('Purchase request submitted!');
+      localStorage.setItem('savedCars', JSON.stringify(savedCars.filter((c) => c.action !== 'Buy')));
+      setTimeout(() => window.location.reload(), 1200);
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/api/requests`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          carId: bought._id,
+          carName: `${bought.make} ${bought.model}`,
+          action: 'Buy',
+          userName: user.name,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        toast.error(err.message || 'Submission failed');
+        return;
+      }
+      toast.success('Purchase request submitted!');
+      localStorage.setItem('savedCars', JSON.stringify(savedCars.filter((c) => c.action !== 'Buy')));
+      setTimeout(() => window.location.reload(), 1200);
+    } catch {
+      toast.error('Server error');
+    }
+  };
+
   const logout = () => {
     if (!confirm('Are you sure you want to logout?')) return;
     localStorage.removeItem('loggedInUser');
@@ -211,6 +250,29 @@ function Dashboard() {
                 </div>
                 <button type="submit" className="form-submit-btn">
                   Submit Rental Request →
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {buyCars.length > 0 && (
+          <div style={{ marginTop: '32px' }}>
+            <div className="section-header">
+              <h2>Complete Your Purchase</h2>
+            </div>
+            <div className="rental-form-container">
+              <div className="rental-form-banner">
+                <span className="rental-form-banner-icon">💳</span>
+                <div>
+                  <h3>Purchase Request</h3>
+                  <p>Confirm your interest in buying this vehicle</p>
+                </div>
+              </div>
+
+              <form onSubmit={submitPurchase}>
+                <button type="submit" className="form-submit-btn">
+                  Submit Purchase Request →
                 </button>
               </form>
             </div>

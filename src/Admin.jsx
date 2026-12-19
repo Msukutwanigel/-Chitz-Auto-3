@@ -49,6 +49,7 @@ const Admin = () => {
       </table>
     </div>
   );
+  
 };
 
 export default Admin;
