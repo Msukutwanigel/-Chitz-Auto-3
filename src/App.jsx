@@ -494,13 +494,14 @@ function App() {
       <ContactSection />
 
       <footer className="footer">
-  <div className="footer-links">
-    <a href="#about">About</a>
-    <a href="#inventory">Inventory</a>
-    <a href="#location">Location</a>
-    <a href="#contact">Contact</a>
-    <a href="/privacy.html">Privacy Policy</a>
-  </div>
+  <div className="nav-links">
+  <a href="#about">About Us</a>
+  <a href="#inventory">Inventory</a>
+  <a href="#location">Location</a>
+  <a href="#contact">Contact</a>
+  <ThemeToggle />
+  {user ? ( ... ) : ( ... )}
+</div>
   <p>© 2026 Chitz Auto Dealership. All rights reserved.</p>
 </footer>
 
