@@ -342,4 +342,16 @@
 .back-to-top:hover {
   transform: translateY(-3px);
 }
+.field-error {
+  color: #c0392b;
+  font-size: 0.8rem;
+  margin-top: 4px;
+  display: block;
+}
+.field-error {
+  color: #c0392b;
+  font-size: 0.8rem;
+  margin-top: 4px;
+  display: block;
+}
 }

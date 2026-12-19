@@ -1,101 +1,112 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { USE_MOCK, API_BASE } from './config';
-import './Login.css';
+import usePageTitle from './usePageTitle';
+import './Auth.css';
 
 function Register() {
+  usePageTitle('Register');
+
+  const navigate = useNavigate();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
-  const navigate = useNavigate();
+  const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleRegister = async (e) => {
+  const validate = () => {
+    const e = {};
+    if (!name.trim()) e.name = 'Name is required';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = 'Enter a valid email';
+    if (password.length < 8) e.password = 'Password must be at least 8 characters';
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setErrorMsg('');
+    if (!validate()) return;
 
-    if (USE_MOCK) {
-      toast.success('Account created! You can now login.');
-      navigate('/login');
-      return;
-    }
-
+    setSubmitting(true);
     try {
+      if (USE_MOCK) {
+        toast.success('Account created! (mock)');
+        navigate('/login');
+        return;
+      }
       const res = await fetch(`${API_BASE}/api/users/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password }),
       });
-      const data = await res.json();
-      if (res.ok) {
-        toast.success('Account created! Please login.');
-        navigate('/login');
-      } else {
-        setErrorMsg(data.message || 'Registration failed');
-        toast.error(data.message || 'Registration failed');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.message || data.error || 'Registration failed');
+        return;
       }
+      toast.success('Account created! Please log in.');
+      navigate('/login');
     } catch {
-      setErrorMsg('Server error');
       toast.error('Server error');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="login-container">
-      <div className="login-box">
-        <h2>Create Account</h2>
+    <div className="auth-page">
+      <form className="auth-card" onSubmit={handleSubmit} noValidate>
+        <h1>Create Account</h1>
+        <p className="auth-sub">Join Chitz Auto to rent or buy your dream car.</p>
 
-        {errorMsg && (
-          <p style={{ color: 'red', textAlign: 'center', marginBottom: '16px' }}>
-            {errorMsg}
-          </p>
-        )}
+        <div className="auth-field">
+          <label htmlFor="reg-name">Name</label>
+          <input
+            id="reg-name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Your full name"
+            autoComplete="name"
+          />
+          {errors.name && <span className="field-error">{errors.name}</span>}
+        </div>
 
-        <form onSubmit={handleRegister}>
-          <div className="input-group">
-            <label>Full Name</label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
+        <div className="auth-field">
+          <label htmlFor="reg-email">Email</label>
+          <input
+            id="reg-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            autoComplete="email"
+          />
+          {errors.email && <span className="field-error">{errors.email}</span>}
+        </div>
 
-          <div className="input-group">
-            <label>Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
+        <div className="auth-field">
+          <label htmlFor="reg-password">Password</label>
+          <input
+            id="reg-password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="At least 8 characters"
+            autoComplete="new-password"
+          />
+          {errors.password && <span className="field-error">{errors.password}</span>}
+        </div>
 
-          <div className="input-group">
-            <label>Password (min 8 chars)</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={8}
-              required
-            />
-          </div>
+        <button type="submit" className="auth-submit" disabled={submitting}>
+          {submitting ? 'Creating account…' : 'Create Account'}
+        </button>
 
-          <button type="submit" className="login-submit-btn">
-            Sign Up
-          </button>
-        </form>
-
-        <p style={{ textAlign: 'center', marginTop: '20px', fontSize: '0.9rem' }}>
-          Already have an account? <Link to="/login">Login</Link>
+        <p className="auth-footer">
+          Already have an account? <Link to="/login">Log in</Link>
         </p>
-        <p style={{ textAlign: 'center', fontSize: '0.9rem' }}>
-          <Link to="/">← Back to Home</Link>
-        </p>
-      </div>
+      </form>
     </div>
   );
 }

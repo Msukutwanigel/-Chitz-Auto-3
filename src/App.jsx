@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { USE_MOCK, API_BASE } from './config';
 import { MOCK_CARS } from './mockData';
-import BackToTop from './BackToTop';
 import LocationSection from './LocationSection';
 import ContactSection from './ContactSection';
+import BackToTop from './BackToTop';
 import usePageTitle from './usePageTitle';
 import './App.css';
 
@@ -22,6 +22,7 @@ function App() {
   const [newDescription, setNewDescription] = useState('');
   const [newImageUrl, setNewImageUrl] = useState('');
   const [uploadMode, setUploadMode] = useState('url');
+  const [formErrors, setFormErrors] = useState({});
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [selectedCar, setSelectedCar] = useState(null);
@@ -79,6 +80,18 @@ function App() {
 
   const handleAddCar = async (e) => {
     e.preventDefault();
+
+    const errs = {};
+    if (!newMake.trim()) errs.make = 'Make is required';
+    if (!newModel.trim()) errs.model = 'Model is required';
+    if (!newRentPrice || Number(newRentPrice) <= 0)
+      errs.rentPrice = 'Enter a valid rent price';
+    if (newSalePrice && Number(newSalePrice) < 0)
+      errs.salePrice = 'Sale price cannot be negative';
+
+    setFormErrors(errs);
+    if (Object.keys(errs).length > 0) return;
+
     const defaultImage =
       'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?q=80&w=1000&auto=format&fit=crop';
 
@@ -134,6 +147,7 @@ function App() {
     setNewDescription('');
     setNewImageUrl('');
     setUploadMode('url');
+    setFormErrors({});
   };
 
   const handleDelete = async (id) => {
@@ -236,23 +250,37 @@ function App() {
         <h2>Available Inventory</h2>
 
         {isAdmin && (
-          <form className="car-form" onSubmit={handleAddCar}>
-            <input value={newMake} onChange={(e) => setNewMake(e.target.value)} placeholder="Make" required />
-            <input value={newModel} onChange={(e) => setNewModel(e.target.value)} placeholder="Model" required />
+          <form className="car-form" onSubmit={handleAddCar} noValidate>
+            <input
+              value={newMake}
+              onChange={(e) => setNewMake(e.target.value)}
+              placeholder="Make"
+            />
+            {formErrors.make && <span className="field-error">{formErrors.make}</span>}
+
+            <input
+              value={newModel}
+              onChange={(e) => setNewModel(e.target.value)}
+              placeholder="Model"
+            />
+            {formErrors.model && <span className="field-error">{formErrors.model}</span>}
+
             <input
               type="number"
               value={newRentPrice}
               onChange={(e) => setNewRentPrice(e.target.value)}
               placeholder="Rent Price ($/day)"
-              required
             />
+            {formErrors.rentPrice && <span className="field-error">{formErrors.rentPrice}</span>}
+
             <input
               type="number"
               value={newSalePrice}
               onChange={(e) => setNewSalePrice(e.target.value)}
               placeholder="Sale Price ($)"
-              required
             />
+            {formErrors.salePrice && <span className="field-error">{formErrors.salePrice}</span>}
+
             <input
               value={newDescription}
               onChange={(e) => setNewDescription(e.target.value)}
@@ -462,7 +490,9 @@ function App() {
 
       <footer className="footer">
         <p>© 2026 Chitz Auto Dealership.</p>
-      </footer><BackToTop />
+      </footer>
+
+      <BackToTop />
 
       {selectedCar && (
         <div
