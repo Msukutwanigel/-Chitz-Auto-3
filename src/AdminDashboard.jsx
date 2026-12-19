@@ -175,11 +175,13 @@ function AdminDashboard() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="filter-search"
+            aria-label="Search requests"
           />
           <select
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
             className="filter-select"
+            aria-label="Filter by action"
           >
             <option value="all">All Actions</option>
             <option value="Rent">Rent</option>
@@ -189,6 +191,7 @@ function AdminDashboard() {
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             className="filter-select"
+            aria-label="Sort requests"
           >
             <option value="newest">Newest First</option>
             <option value="oldest">Oldest First</option>
@@ -211,8 +214,16 @@ function AdminDashboard() {
           </button>
         </div>
 
-        {loading && <p style={{ textAlign: 'center', padding: '40px', color: '#64748b' }}>Loading requests…</p>}
-        {error && <p style={{ textAlign: 'center', padding: '40px', color: '#ef4444' }}>{error}</p>}
+        {loading && (
+          <div className="requests-card" style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
+            Loading requests…
+          </div>
+        )}
+        {error && (
+          <div className="requests-card" style={{ padding: '40px', textAlign: 'center', color: '#ef4444' }}>
+            {error}
+          </div>
+        )}
 
         {!loading && !error && (
           <>
