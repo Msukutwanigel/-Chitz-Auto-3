@@ -443,4 +443,8 @@
     width: 64px;
     height: 48px;
   }
+  /* Request status badges */
+.car-action-badge.pending  { background: #fff8e1; color: #b26a00; }
+.car-action-badge.approved { background: #e8f5e9; color: #2e7d32; }
+.car-action-badge.rejected { background: #fdecea; color: #c0392b; }
 }

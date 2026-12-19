@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { USE_MOCK, API_BASE } from './config';
@@ -19,6 +19,7 @@ function AdminDashboard() {
   const [actionFilter, setActionFilter] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
   const [selectedRequest, setSelectedRequest] = useState(null);
+  const knownIds = useRef(new Set());
   const navigate = useNavigate();
 
   const user = JSON.parse(localStorage.getItem('loggedInUser'));
@@ -43,13 +44,49 @@ function AdminDashboard() {
         if (!res.ok) throw new Error((await res.json()).message || 'Failed to load');
         return res.json();
       })
-      .then((data) => setRequests(Array.isArray(data) ? data : []))
+      .then((data) => {
+        const list = Array.isArray(data) ? data : [];
+        setRequests(list);
+        list.forEach((r) => knownIds.current.add(r._id));
+      })
       .catch((err) => {
         setError(err.message);
         toast.error(err.message);
       })
       .finally(() => setLoading(false));
   }, [user, token, navigate]);
+
+  // Poll for new requests every 30s
+  useEffect(() => {
+    if (!user || !token || user.role !== 'admin' || USE_MOCK) return;
+
+    const poll = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/requests`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : [];
+
+        const fresh = list.filter((r) => !knownIds.current.has(r._id));
+        if (fresh.length > 0) {
+          fresh.forEach((r) => {
+            toast.success(`New ${r.action} request from ${r.userName} for ${r.carName}`, {
+              duration: 6000,
+            });
+            knownIds.current.add(r._id);
+          });
+          setRequests(list);
+        }
+      } catch {
+        // ignore poll errors
+      }
+    };
+
+    const id = setInterval(poll, 30000);
+    return () => clearInterval(id);
+  }, [user, token]);
 
   const updateStatus = async (id, status) => {
     if (USE_MOCK) {

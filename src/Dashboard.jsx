@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { USE_MOCK, API_BASE } from './config';
@@ -8,11 +8,53 @@ function Dashboard() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('loggedInUser'));
   const token = localStorage.getItem('token');
-  const savedCars = JSON.parse(localStorage.getItem('savedCars')) || [];
+  const [savedCars, setSavedCars] = useState(
+    JSON.parse(localStorage.getItem('savedCars')) || []
+  );
+  const [myRequests, setMyRequests] = useState([]);
+  const [loadingRequests, setLoadingRequests] = useState(true);
 
   useEffect(() => {
     if (!user || !token || user.role === 'admin') navigate('/');
   }, [user, token, navigate]);
+
+  const fetchMyRequests = useCallback(async () => {
+    if (!token || !user || user.role === 'admin') return;
+    try {
+      const res = await fetch(`${API_BASE}/api/requests`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const mine = (Array.isArray(data) ? data : []).filter(
+        (r) => r.userName === user.name
+      );
+
+      // Detect status changes → notify
+      const stored = JSON.parse(localStorage.getItem('myRequestsStatus') || '{}');
+      mine.forEach((r) => {
+        const prev = stored[r._id];
+        if (prev && prev !== r.status && (r.status === 'Approved' || r.status === 'Rejected')) {
+          toast.success(
+            `Your request for ${r.carName} was ${r.status.toLowerCase()}!`,
+            { duration: 6000 }
+          );
+        }
+        stored[r._id] = r.status;
+      });
+      localStorage.setItem('myRequestsStatus', JSON.stringify(stored));
+
+      setMyRequests(mine);
+    } finally {
+      setLoadingRequests(false);
+    }
+  }, [token, user]);
+
+  useEffect(() => {
+    fetchMyRequests();
+    const id = setInterval(fetchMyRequests, 30000);
+    return () => clearInterval(id);
+  }, [fetchMyRequests]);
 
   if (!user) return <div className="dashboard-loading">Loading…</div>;
 
@@ -20,92 +62,60 @@ function Dashboard() {
   const buyCars = savedCars.filter((c) => c.action === 'Buy');
 
   const removeCar = (id) => {
-    localStorage.setItem('savedCars', JSON.stringify(savedCars.filter((c) => c._id !== id)));
+    const next = savedCars.filter((c) => c._id !== id);
+    setSavedCars(next);
+    localStorage.setItem('savedCars', JSON.stringify(next));
     toast.success('Car removed from selection');
-    window.location.reload();
   };
 
-  const submitRental = async (e) => {
+  const submitRequest = async (e, action) => {
     e.preventDefault();
+    const car = savedCars.find((c) => c.action === action);
+    if (!car) return;
     const formData = new FormData(e.target);
-    const rented = savedCars.find((c) => c.action === 'Rent');
-    if (!rented) return;
 
     if (USE_MOCK) {
-      toast.success('Rental request submitted!');
-      localStorage.setItem('savedCars', JSON.stringify(savedCars.filter((c) => c.action !== 'Rent')));
-      setTimeout(() => window.location.reload(), 1200);
+      toast.success(`${action} request submitted!`);
+      const next = savedCars.filter((c) => c._id !== car._id);
+      setSavedCars(next);
+      localStorage.setItem('savedCars', JSON.stringify(next));
       return;
     }
 
     try {
+      const body = {
+        carId: car._id,
+        carName: `${car.make} ${car.model}`,
+        action,
+        userName: user.name,
+      };
+      if (action === 'Rent') {
+        body.credentials = {
+          idNumber: formData.get('idNumber'),
+          licenseNumber: formData.get('licenseNumber'),
+          address: formData.get('address'),
+          phone: formData.get('phone'),
+          date: formData.get('date'),
+        };
+      }
       const res = await fetch(`${API_BASE}/api/requests`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          carId: rented._id,
-          carName: `${rented.make} ${rented.model}`,
-          action: 'Rent',
-          userName: user.name,
-          credentials: {
-            idNumber: formData.get('idNumber'),
-            licenseNumber: formData.get('licenseNumber'),
-            address: formData.get('address'),
-            phone: formData.get('phone'),
-            date: formData.get('date'),
-          },
-        }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) {
         const err = await res.json();
         toast.error(err.message || 'Submission failed');
         return;
       }
-      toast.success('Rental request submitted!');
-      localStorage.setItem('savedCars', JSON.stringify(savedCars.filter((c) => c.action !== 'Rent')));
-      setTimeout(() => window.location.reload(), 1200);
-    } catch {
-      toast.error('Server error');
-    }
-  };
-
-  const submitPurchase = async (e) => {
-    e.preventDefault();
-    const bought = savedCars.find((c) => c.action === 'Buy');
-    if (!bought) return;
-
-    if (USE_MOCK) {
-      toast.success('Purchase request submitted!');
-      localStorage.setItem('savedCars', JSON.stringify(savedCars.filter((c) => c.action !== 'Buy')));
-      setTimeout(() => window.location.reload(), 1200);
-      return;
-    }
-
-    try {
-      const res = await fetch(`${API_BASE}/api/requests`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          carId: bought._id,
-          carName: `${bought.make} ${bought.model}`,
-          action: 'Buy',
-          userName: user.name,
-        }),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        toast.error(err.message || 'Submission failed');
-        return;
-      }
-      toast.success('Purchase request submitted!');
-      localStorage.setItem('savedCars', JSON.stringify(savedCars.filter((c) => c.action !== 'Buy')));
-      setTimeout(() => window.location.reload(), 1200);
+      toast.success(`${action} request submitted!`);
+      const next = savedCars.filter((c) => c._id !== car._id);
+      setSavedCars(next);
+      localStorage.setItem('savedCars', JSON.stringify(next));
+      fetchMyRequests();
     } catch {
       toast.error('Server error');
     }
@@ -123,6 +133,13 @@ function Dashboard() {
     ? user.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
     : 'U';
 
+  const stats = {
+    total: savedCars.length,
+    pending: myRequests.filter((r) => r.status === 'Pending').length,
+    approved: myRequests.filter((r) => r.status === 'Approved').length,
+    rejected: myRequests.filter((r) => r.status === 'Rejected').length,
+  };
+
   return (
     <div className="dashboard-wrapper">
       <div className="dashboard-container">
@@ -132,12 +149,8 @@ function Dashboard() {
             <p>Manage your rentals and purchases</p>
           </div>
           <div className="dashboard-actions">
-            <Link to="/" className="btn-nav btn-home">
-              ← Back to Home
-            </Link>
-            <button onClick={logout} className="btn-nav btn-logout">
-              Logout
-            </button>
+            <Link to="/" className="btn-nav btn-home">← Back to Home</Link>
+            <button onClick={logout} className="btn-nav btn-logout">Logout</button>
           </div>
         </div>
 
@@ -153,29 +166,60 @@ function Dashboard() {
         <div className="stats-grid">
           <div className="stat-card">
             <div className="stat-icon blue">🚗</div>
-            <p className="stat-label">Total Selected</p>
-            <p className="stat-value">{savedCars.length}</p>
+            <p className="stat-label">Selected</p>
+            <p className="stat-value">{stats.total}</p>
           </div>
           <div className="stat-card">
-            <div className="stat-icon amber">🔑</div>
-            <p className="stat-label">Rentals</p>
-            <p className="stat-value">{rentCars.length}</p>
+            <div className="stat-icon amber">⏳</div>
+            <p className="stat-label">Pending</p>
+            <p className="stat-value">{stats.pending}</p>
           </div>
           <div className="stat-card">
-            <div className="stat-icon green">💰</div>
-            <p className="stat-label">Purchases</p>
-            <p className="stat-value">{buyCars.length}</p>
+            <div className="stat-icon green">✅</div>
+            <p className="stat-label">Approved</p>
+            <p className="stat-value">{stats.approved}</p>
           </div>
           <div className="stat-card">
-            <div className="stat-icon purple">📅</div>
-            <p className="stat-label">Member Since</p>
-            <p className="stat-value" style={{ fontSize: '1.2rem' }}>
-              {new Date().getFullYear()}
-            </p>
+            <div className="stat-icon purple">❌</div>
+            <p className="stat-label">Rejected</p>
+            <p className="stat-value">{stats.rejected}</p>
           </div>
         </div>
 
         <div className="section-header">
+          <h2>
+            My Requests
+            {myRequests.length > 0 && <span className="section-badge">{myRequests.length}</span>}
+          </h2>
+        </div>
+
+        {loadingRequests ? (
+          <div className="empty-state"><p>Loading your requests…</p></div>
+        ) : myRequests.length === 0 ? (
+          <div className="empty-state">
+            <div className="empty-state-icon">📭</div>
+            <h3>No requests yet</h3>
+            <p>Pick a car from the inventory and submit a rent or buy request</p>
+            <button onClick={() => navigate('/')}>Browse Inventory</button>
+          </div>
+        ) : (
+          <div className="selected-cars">
+            {myRequests.map((r) => (
+              <div key={r._id} className="car-row">
+                <div className="car-row-info">
+                  <h4>{r.carName}</h4>
+                  <p>{r.action}</p>
+                </div>
+                <span className={`car-action-badge ${r.action.toLowerCase()}`}>{r.action}</span>
+                <span className={`car-action-badge ${r.status.toLowerCase()}`} style={{ marginLeft: '8px' }}>
+                  {r.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="section-header" style={{ marginTop: '32px' }}>
           <h2>
             Selected Cars
             {savedCars.length > 0 && <span className="section-badge">{savedCars.length}</span>}
@@ -200,12 +244,8 @@ function Dashboard() {
                   <h4>{car.make} {car.model}</h4>
                   <p>${car.price?.toLocaleString()}</p>
                 </div>
-                <span className={`car-action-badge ${car.action.toLowerCase()}`}>
-                  {car.action}
-                </span>
-                <button onClick={() => removeCar(car._id)} className="car-remove-btn">
-                  Remove
-                </button>
+                <span className={`car-action-badge ${car.action.toLowerCase()}`}>{car.action}</span>
+                <button onClick={() => removeCar(car._id)} className="car-remove-btn">Remove</button>
               </div>
             ))}
           </div>
@@ -213,9 +253,7 @@ function Dashboard() {
 
         {rentCars.length > 0 && (
           <div style={{ marginTop: '32px' }}>
-            <div className="section-header">
-              <h2>Complete Your Rental</h2>
-            </div>
+            <div className="section-header"><h2>Complete Your Rental</h2></div>
             <div className="rental-form-container">
               <div className="rental-form-banner">
                 <span className="rental-form-banner-icon">📝</span>
@@ -224,8 +262,7 @@ function Dashboard() {
                   <p>Fill in your details to submit the rental request</p>
                 </div>
               </div>
-
-              <form onSubmit={submitRental}>
+              <form onSubmit={(e) => submitRequest(e, 'Rent')}>
                 <div className="form-grid">
                   <div className="form-field">
                     <label>ID / Passport Number *</label>
@@ -248,9 +285,7 @@ function Dashboard() {
                     <input type="date" name="date" required />
                   </div>
                 </div>
-                <button type="submit" className="form-submit-btn">
-                  Submit Rental Request →
-                </button>
+                <button type="submit" className="form-submit-btn">Submit Rental Request →</button>
               </form>
             </div>
           </div>
@@ -258,9 +293,7 @@ function Dashboard() {
 
         {buyCars.length > 0 && (
           <div style={{ marginTop: '32px' }}>
-            <div className="section-header">
-              <h2>Complete Your Purchase</h2>
-            </div>
+            <div className="section-header"><h2>Complete Your Purchase</h2></div>
             <div className="rental-form-container">
               <div className="rental-form-banner">
                 <span className="rental-form-banner-icon">💳</span>
@@ -269,11 +302,8 @@ function Dashboard() {
                   <p>Confirm your interest in buying this vehicle</p>
                 </div>
               </div>
-
-              <form onSubmit={submitPurchase}>
-                <button type="submit" className="form-submit-btn">
-                  Submit Purchase Request →
-                </button>
+              <form onSubmit={(e) => submitRequest(e, 'Buy')}>
+                <button type="submit" className="form-submit-btn">Submit Purchase Request →</button>
               </form>
             </div>
           </div>
