@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { USE_MOCK, API_BASE } from './config';
 import { MOCK_CARS } from './mockData';
+import SkeletonCard from './SkeletonCard';
 import LocationSection from './LocationSection';
 import ContactSection from './ContactSection';
 import BackToTop from './BackToTop';
@@ -391,9 +392,13 @@ function App() {
             <option value="5k-15k">$5,000 – $15,000</option>
             <option value="over15k">Over $15,000</option>
           </select>
-        </div>
-
-        {loading && <p style={{ textAlign: 'center', color: '#64748b' }}>Loading cars…</p>}
+        </div>{loading && (
+  <ul className="car-list">
+    {Array.from({ length: 6 }).map((_, i) => (
+      <SkeletonCard key={i} />
+    ))}
+  </ul>
+)}
         {errorMsg && <p style={{ textAlign: 'center', color: '#ef4444' }}>{errorMsg}</p>}
         {!loading && !errorMsg && filteredCars.length === 0 && (
           <p style={{ textAlign: 'center', color: '#64748b' }}>
