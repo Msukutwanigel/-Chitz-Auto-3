@@ -7,8 +7,8 @@ function LocationSection() {
   const SHOWROOM = {
     name: 'Chitz Auto Dealership',
     address: '123 Samora Machel Avenue, Harare, Zimbabwe',
-    phone: '+263 77 123 4567',
-    email: 'sales@chitzauto.com',
+    phone: '+263 78256 0605',
+    email: 'msutwanigel@gmail.com',
     hours: 'Mon–Sat: 8:00 AM – 6:00 PM | Sun: Closed',
     mapEmbed:
       'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d121518.17909317803!2d30.970589832568365!3d-17.82162883921701!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1931a4ee1a8f68f9%3A0x9c19d2f4c07c6b6e!2sHarare!5e0!3m2!1sen!2szw!4v1701234567890!5m2!1sen!2szw',
