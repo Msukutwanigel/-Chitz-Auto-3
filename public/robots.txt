@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://chitz-auto.netlify.app/sitemap.xml
