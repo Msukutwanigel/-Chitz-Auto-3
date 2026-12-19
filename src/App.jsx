@@ -1,3 +1,4 @@
+import ThemeToggle from './ThemeToggle';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -209,6 +210,7 @@ function App() {
           <a href="#inventory">Inventory</a>
           <a href="#location">Location</a>
           <a href="#contact">Contact</a>
+          <ThemeToggle />
           {user ? (
             user.role === 'admin' ? (
               <Link to="/admin" className="login-btn" style={{ backgroundColor: '#10b981' }}>
@@ -493,15 +495,6 @@ function App() {
       <LocationSection />
       <ContactSection />
 
-      <footer className="footer">
-  <div className="nav-links">
-  <a href="#about">About Us</a>
-  <a href="#inventory">Inventory</a>
-  <a href="#location">Location</a>
-  <a href="#contact">Contact</a>
-  <ThemeToggle />
-  {user ? ( ... ) : ( ... )}
-</div>
   <p>© 2026 Chitz Auto Dealership. All rights reserved.</p>
 </footer>
 
