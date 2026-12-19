@@ -46,7 +46,7 @@ function App() {
       const data = await res.json();
       setCars(Array.isArray(data) ? data : []);
     } catch {
-      setErrorMsg('Cannot reach backend. Is it running on port 5000?');
+      setErrorMsg('Cannot reach backend. Please try again later.');
       setCars([]);
     } finally {
       setLoading(false);
@@ -78,16 +78,24 @@ function App() {
     const defaultImage =
       'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?q=80&w=1000&auto=format&fit=crop';
 
+    const salePriceNum = Number(newSalePrice);
+    const rentPriceNum = Number(newRentPrice);
+
+    const carPayload = {
+      make: newMake.trim(),
+      model: newModel.trim(),
+      rentPrice: rentPriceNum,
+      salePrice: salePriceNum,
+      description: newDescription.trim(),
+      imageUrl: newImageUrl || defaultImage,
+      isAvailable: true,
+      isForSale: Boolean(salePriceNum && salePriceNum > 0),
+    };
+
     if (USE_MOCK) {
       const newCar = {
         _id: 'm' + Date.now(),
-        make: newMake,
-        model: newModel,
-        price: Number(newRentPrice),
-        rentPrice: Number(newRentPrice),
-        salePrice: Number(newSalePrice),
-        description: newDescription,
-        imageUrl: newImageUrl || defaultImage,
+        ...carPayload,
       };
       setCars([newCar, ...cars]);
       resetForm();
@@ -102,19 +110,11 @@ function App() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          make: newMake,
-          model: newModel,
-          price: Number(newRentPrice),
-          rentPrice: Number(newRentPrice),
-          salePrice: Number(newSalePrice),
-          description: newDescription,
-          imageUrl: newImageUrl || defaultImage,
-        }),
+        body: JSON.stringify(carPayload),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        toast.error(err.message || 'Add failed');
+        toast.error(err.error || err.message || 'Add failed');
         return;
       }
       resetForm();
@@ -175,7 +175,7 @@ function App() {
 
   const filteredCars = cars.filter((car) => {
     const matchesSearch = `${car.make} ${car.model}`.toLowerCase().includes(search.toLowerCase());
-    const rentPrice = car.rentPrice || car.price || 0;
+    const rentPrice = car.rentPrice ?? car.price ?? 0;
     const matchesPrice =
       priceFilter === 'all' ||
       (priceFilter === 'under5k' && rentPrice < 5000) ||
@@ -523,11 +523,11 @@ function App() {
               <div style={{ display: 'flex', gap: '20px', marginBottom: '20px' }}>
                 <div>
                   <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>Rent / day</p>
-                  <p style={{ margin: 0, fontSize: '1.8rem', color: '#f59e0b', fontWeight: 800 }}>${selectedCar.rentPrice || selectedCar.price}</p>
+                  <p style={{ margin: 0, fontSize: '1.8rem', color: '#f59e0b', fontWeight: 800 }}>${selectedCar.rentPrice ?? selectedCar.price ?? 0}</p>
                 </div>
                 <div>
                   <p style={{ margin: 0, fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', fontWeight: 700 }}>Buy</p>
-                  <p style={{ margin: 0, fontSize: '1.8rem', color: '#3b82f6', fontWeight: 800 }}>${selectedCar.salePrice || selectedCar.price}</p>
+                  <p style={{ margin: 0, fontSize: '1.8rem', color: '#3b82f6', fontWeight: 800 }}>${selectedCar.salePrice ?? selectedCar.price ?? 0}</p>
                 </div>
               </div>
               <p style={{ color: '#334155', lineHeight: 1.7, marginBottom: '24px' }}>{selectedCar.description}</p>
