@@ -492,11 +492,21 @@ function App() {
         )}
       </section>
 
-      <LocationSection />
+            <LocationSection />
       <ContactSection />
 
-  <p>© 2026 Chitz Auto Dealership. All rights reserved.</p>
-</footer>
+      <footer className="footer">
+        <div className="footer-links">
+          <a href="#about">About</a>
+          <a href="#inventory">Inventory</a>
+          <a href="#location">Location</a>
+          <a href="#contact">Contact</a>
+          <a href="/privacy.html">Privacy Policy</a>
+        </div>
+        <p>© 2026 Chitz Auto Dealership. All rights reserved.</p>
+      </footer>
+
+      <BackToTop />
 
       {selectedCar && (
         <div

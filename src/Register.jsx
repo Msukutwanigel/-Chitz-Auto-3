@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { USE_MOCK, API_BASE } from './config';
 import usePageTitle from './usePageTitle';
-import './Auth.css';
 
 function Register() {
   usePageTitle('Register');

@@ -411,3 +411,16 @@
 .theme-toggle:hover {
   background: var(--bg-soft);
 }
+
+[data-theme="dark"] .navbar { background: #1e293b; }
+[data-theme="dark"] .hero-section { background: #0f172a; }
+[data-theme="dark"] .inventory-section { background: #0f172a; }
+[data-theme="dark"] .about-section { background: #1e293b; }
+[data-theme="dark"] .car-card { background: #1e293b; color: #f1f5f9; }
+[data-theme="dark"] .footer { background: #1e293b; }
+[data-theme="dark"] .navbar { background: #1e293b; }
+[data-theme="dark"] .hero-section { background: #0f172a; }
+[data-theme="dark"] .inventory-section { background: #0f172a; }
+[data-theme="dark"] .about-section { background: #1e293b; }
+[data-theme="dark"] .car-card { background: #1e293b; color: #f1f5f9; }
+[data-theme="dark"] .footer { background: #1e293b; }
